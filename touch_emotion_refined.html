@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Touch Without Seeing — Emotional Perception Installation</title>
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-deep: #0a0a09;
+  --bg-surface: #141412;
+  --text-primary: #e8e5dc;
+  --text-secondary: #8a8782;
+  --text-tertiary: #4a4845;
+  --border-subtle: #1f1e1c;
+  --border-medium: #2d2b28;
+  --accent-glow: rgba(232, 229, 220, 0.03);
+}
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem;
+}
+
+/* Landing Screen */
+.screen {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  max-width: 680px;
+  width: 100%;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.installation-meta {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 2.5rem;
+  font-weight: 500;
+}
+
+.primary-question {
+  font-size: clamp(26px, 5vw, 34px);
+  font-weight: 300;
+  line-height: 1.5;
+  text-align: center;
+  margin-bottom: 1rem;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.instruction {
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-bottom: 3.5rem;
+  letter-spacing: 0.01em;
+  line-height: 1.7;
+}
+
+/* Emotion Grid */
+.emotion-container {
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+.emotion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 1.5rem;
+}
+
+.emotion-pill {
+  background: transparent;
+  border: 0.5px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding: 14px 12px;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  letter-spacing: 0.01em;
+  font-weight: 400;
+  position: relative;
+  overflow: hidden;
+}
+
+.emotion-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent-glow);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.emotion-pill:hover:not(.disabled) {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.emotion-pill.selected {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.emotion-pill.selected::before {
+  opacity: 1;
+}
+
+.emotion-pill.disabled {
+  opacity: 0.2;
+  cursor: not-allowed;
+}
+
+/* Selection Status */
+.selection-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.count-indicator {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+
+.count-indicator .number {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.reveal-button {
+  background: transparent;
+  border: 0.5px solid var(--border-subtle);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 14px 36px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s;
+  font-weight: 500;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.reveal-button.ready {
+  border-color: var(--border-medium);
+  color: var(--text-secondary);
+  opacity: 1;
+  pointer-events: all;
+}
+
+.reveal-button.ready:hover {
+  border-color: var(--text-secondary);
+  color: var(--text-primary);
+  box-shadow: 0 0 0 1px var(--border-medium);
+}
+
+/* QR Code */
+.qr-section {
+  margin-top: 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  opacity: 0.4;
+  transition: opacity 0.3s;
+}
+
+.qr-section:hover {
+  opacity: 0.7;
+}
+
+.qr-grid {
+  width: 64px;
+  height: 64px;
+  border: 0.5px solid var(--border-subtle);
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  border-radius: 3px;
+}
+
+.qr-cell {
+  background: var(--border-subtle);
+  border-radius: 1px;
+}
+
+.qr-cell.active {
+  background: var(--text-tertiary);
+}
+
+.qr-label {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+/* Results Screen */
+.results-container {
+  width: 100%;
+  max-width: 600px;
+}
+
+.results-header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.results-label {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-bottom: 2.5rem;
+  font-weight: 500;
+}
+
+/* Color Palette Display */
+.palette-display {
+  margin-bottom: 3rem;
+}
+
+.color-strip {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.color-segment {
+  flex: 1;
+  transition: flex 0.3s;
+}
+
+.color-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 8px;
+  margin-top: 1.5rem;
+}
+
+.color-block {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 12px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
+}
+
+.color-block:hover {
+  transform: translateY(-2px);
+}
+
+.color-block.blend {
+  grid-column: span 2;
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.color-name {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+}
+
+.color-hex {
+  font-size: 10px;
+  font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 0.05em;
+}
+
+/* Emotion Tags */
+.emotion-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 2.5rem;
+}
+
+.emotion-tag {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  border: 0.5px solid var(--border-subtle);
+  padding: 6px 14px;
+  border-radius: 4px;
+  background: var(--accent-glow);
+}
+
+/* Identity Statement */
+.identity-statement {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.statement-text {
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--text-primary);
+  font-weight: 300;
+  font-style: italic;
+  letter-spacing: -0.01em;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* Footer */
+.results-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 0.5px solid var(--border-subtle);
+}
+
+.perception-note {
+  font-size: 9px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+  opacity: 0.6;
+}
+
+.reset-button {
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.3s;
+  padding: 8px 16px;
+}
+
+.reset-button:hover {
+  color: var(--text-secondary);
+}
+
+/* Fade in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.screen.active {
+  animation: fadeIn 0.6s ease-out;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .emotion-grid {
+    grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+    gap: 8px;
+  }
+  
+  .color-blocks {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .color-block.blend {
+    grid-column: span 2;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Landing Screen -->
+  <div class="screen active" id="landing">
+    <p class="installation-meta">Tactile Installation — 2025</p>
+    
+    <h1 class="primary-question">
+      You touched without seeing.<br>
+      What did you feel?
+    </h1>
+    
+    <p class="instruction">
+      Select the emotions you experienced. We'll translate them into colour.
+    </p>
+    
+    <div class="emotion-container">
+      <div class="emotion-grid" id="emotionGrid">
+        <button class="emotion-pill" data-emotion="Comfort">Comfort</button>
+        <button class="emotion-pill" data-emotion="Calm">Calm</button>
+        <button class="emotion-pill" data-emotion="Nostalgia">Nostalgia</button>
+        <button class="emotion-pill" data-emotion="Curiosity">Curiosity</button>
+        <button class="emotion-pill" data-emotion="Familiarity">Familiarity</button>
+        <button class="emotion-pill" data-emotion="Uncertainty">Uncertainty</button>
+        <button class="emotion-pill" data-emotion="Confusion">Confusion</button>
+        <button class="emotion-pill" data-emotion="Intrigue">Intrigue</button>
+        <button class="emotion-pill" data-emotion="Awareness">Awareness</button>
+        <button class="emotion-pill" data-emotion="Anticipation">Anticipation</button>
+        <button class="emotion-pill" data-emotion="Unease">Unease</button>
+        <button class="emotion-pill" data-emotion="Discomfort">Discomfort</button>
+        <button class="emotion-pill" data-emotion="Irritation">Irritation</button>
+        <button class="emotion-pill" data-emotion="Anxiety">Anxiety</button>
+        <button class="emotion-pill" data-emotion="Aversion">Aversion</button>
+      </div>
+      
+      <div class="selection-status">
+        <p class="count-indicator">
+          <span class="number" id="selectionCount">0</span> of 5 selected
+        </p>
+        <button class="reveal-button" id="revealButton">
+          Reveal your colour identity
+        </button>
+      </div>
+    </div>
+    
+    <div class="qr-section">
+      <div class="qr-grid">
+        <div class="qc active"></div><div class="qc active"></div><div class="qc active"></div><div class="qc"></div><div class="qc active"></div><div class="qc active"></div>
+        <div class="qc active"></div><div class="qc"></div><div class="qc active"></div><div class="qc active"></div><div class="qc"></div><div class="qc active"></div>
+        <div class="qc active"></div><div class="qc active"></div><div class="qc"></div><div class="qc active"></div><div class="qc active"></div><div class="qc"></div>
+        <div class="qc"></div><div class="qc active"></div><div class="qc active"></div><div class="qc"></div><div class="qc active"></div><div class="qc active"></div>
+        <div class="qc active"></div><div class="qc"></div><div class="qc active"></div><div class="qc active"></div><div class="qc"></div><div class="qc active"></div>
+        <div class="qc active"></div><div class="qc active"></div><div class="qc"></div><div class="qc active"></div><div class="qc active"></div><div class="qc active"></div>
+      </div>
+      <p class="qr-label">Scan to access</p>
+    </div>
+  </div>
+
+  <!-- Results Screen -->
+  <div class="screen" id="results">
+    <div class="results-container">
+      <div class="results-header">
+        <p class="results-label">Your colour identity</p>
+      </div>
+      
+      <div class="palette-display">
+        <div class="color-strip" id="colorStrip"></div>
+        <div class="color-blocks" id="colorBlocks"></div>
+      </div>
+      
+      <div class="emotion-tags" id="emotionTags"></div>
+      
+      <div class="identity-statement">
+        <p class="statement-text" id="statementText"></p>
+      </div>
+      
+      <div class="results-footer">
+        <p class="perception-note">Perception is personal</p>
+        <button class="reset-button" id="resetButton">Experience again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Color mappings with refined palette
+const COLORS = {
+  Comfort:     { primary: '#C8B8A0', secondary: '#9A8A72', name: 'Warm sand' },
+  Calm:        { primary: '#A8C0C8', secondary: '#789098', name: 'Still water' },
+  Nostalgia:   { primary: '#C4A47C', secondary: '#947454', name: 'Faded gold' },
+  Curiosity:   { primary: '#88AABE', secondary: '#587A8E', name: 'Open sky' },
+  Familiarity: { primary: '#A8BC98', secondary: '#788C68', name: 'Moss green' },
+  Uncertainty: { primary: '#B0ACA4', secondary: '#807C74', name: 'Soft ash' },
+  Confusion:   { primary: '#B8A898', secondary: '#887868', name: 'Clay mist' },
+  Intrigue:    { primary: '#9888B4', secondary: '#685884', name: 'Deep violet' },
+  Awareness:   { primary: '#D4C8A0', secondary: '#A49870', name: 'Pale straw' },
+  Anticipation:{ primary: '#D8B078', secondary: '#A88048', name: 'Warm copper' },
+  Unease:      { primary: '#98B098', secondary: '#688068', name: 'Shadowed moss' },
+  Discomfort:  { primary: '#BCA0A0', secondary: '#8C7070', name: 'Dull rose' },
+  Irritation:  { primary: '#D0A088', secondary: '#A07058', name: 'Burnt sienna' },
+  Anxiety:     { primary: '#9090B4', secondary: '#606084', name: 'Cold slate' },
+  Aversion:    { primary: '#A89898', secondary: '#786868', name: 'Weathered stone' }
+};
+
+// Refined identity statements
+const STATEMENTS = {
+  'Calm,Comfort': 'Held and unhurried. You felt safety without needing to name it.',
+  'Comfort,Nostalgia': 'The texture remembered something you had forgotten.',
+  'Comfort,Familiarity': 'Your hands knew before your mind did.',
+  'Curiosity,Intrigue': 'The surface held more than it showed. You kept exploring.',
+  'Anticipation,Curiosity': 'You were already leaning toward what came next.',
+  'Confusion,Uncertainty': 'The form refused to resolve. You stayed with the not-knowing.',
+  'Anxiety,Uncertainty': 'Your fingertips asked. Nothing answered. You kept asking.',
+  'Familiarity,Nostalgia': 'Something older than memory moved through your palms.',
+  'Discomfort,Irritation': 'The surface gave nothing back. You did not pretend otherwise.',
+  'Aversion,Anxiety': 'Not every touch is welcome. Yours said so clearly.',
+  'Intrigue,Unease': 'Drawn in, but not settled — beauty and wrongness at once.',
+  'Awareness,Calm': 'Stillness, fully inhabited. You were nowhere else but here.',
+  'Anticipation,Awareness': 'Alert to everything. On the edge of understanding.',
+  'Calm,Comfort,Curiosity': 'Open and unhurried, you let the texture speak at its own pace.',
+  'Anticipation,Curiosity,Intrigue': 'Every ridge held a question. You followed each one.',
+  'Anxiety,Unease,Uncertainty': 'Your body knew something your words could not yet hold.',
+  'Calm,Comfort,Familiarity,Nostalgia': 'A texture from another time, returning through your hands.',
+  'Awareness,Calm,Curiosity': 'Present, quiet, and gently wondering — all at once.',
+  'Aversion,Discomfort,Irritation': 'Resistance is information. Your hands were honest.'
+};
+
+let selectedEmotions = [];
+const MAX_SELECTIONS = 5;
+
+// DOM Elements
+const emotionButtons = document.querySelectorAll('.emotion-pill');
+const selectionCountEl = document.getElementById('selectionCount');
+const revealButton = document.getElementById('revealButton');
+const resetButton = document.getElementById('resetButton');
+const landingScreen = document.getElementById('landing');
+const resultsScreen = document.getElementById('results');
+
+// Event Listeners
+emotionButtons.forEach(button => {
+  button.addEventListener('click', () => handleEmotionClick(button));
+});
+
+revealButton.addEventListener('click', revealResults);
+resetButton.addEventListener('click', resetExperience);
+
+// Handle emotion selection
+function handleEmotionClick(button) {
+  const emotion = button.dataset.emotion;
+  const isSelected = selectedEmotions.includes(emotion);
+  
+  if (isSelected) {
+    // Deselect
+    selectedEmotions = selectedEmotions.filter(e => e !== emotion);
+    button.classList.remove('selected');
+  } else {
+    // Select (if under limit)
+    if (selectedEmotions.length < MAX_SELECTIONS) {
+      selectedEmotions.push(emotion);
+      button.classList.add('selected');
+    }
+  }
+  
+  updateUI();
+}
+
+// Update UI state
+function updateUI() {
+  // Update counter
+  selectionCountEl.textContent = selectedEmotions.length;
+  
+  // Update reveal button
+  if (selectedEmotions.length >= 1) {
+    revealButton.classList.add('ready');
+  } else {
+    revealButton.classList.remove('ready');
+  }
+  
+  // Disable unselected buttons if at max
+  emotionButtons.forEach(button => {
+    const isSelected = button.classList.contains('selected');
+    if (!isSelected && selectedEmotions.length >= MAX_SELECTIONS) {
+      button.classList.add('disabled');
+    } else {
+      button.classList.remove('disabled');
+    }
+  });
+}
+
+// Blend colors
+function blendColors(hexColors) {
+  const rgbColors = hexColors.map(hex => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return [r, g, b];
+  });
+  
+  const avgColor = rgbColors.reduce((acc, rgb) => {
+    return [acc[0] + rgb[0], acc[1] + rgb[1], acc[2] + rgb[2]];
+  }, [0, 0, 0]).map(val => Math.round(val / rgbColors.length));
+  
+  return '#' + avgColor.map(val => val.toString(16).padStart(2, '0')).join('');
+}
+
+// Get identity statement
+function getStatement() {
+  const sorted = [...selectedEmotions].sort().join(',');
+  
+  // Exact match
+  if (STATEMENTS[sorted]) return STATEMENTS[sorted];
+  
+  // Partial match (find statement where all keys are in selection)
+  for (const [key, statement] of Object.entries(STATEMENTS)) {
+    const keyEmotions = key.split(',');
+    if (keyEmotions.every(e => selectedEmotions.includes(e)) && 
+        keyEmotions.length <= selectedEmotions.length) {
+      return statement;
+    }
+  }
+  
+  // Default
+  return 'Something moved through you that words have not reached yet. Trust what your hands already know.';
+}
+
+// Reveal results
+function revealResults() {
+  if (selectedEmotions.length < 1) return;
+  
+  const colors = selectedEmotions.map(e => COLORS[e]);
+  const primaryColors = colors.map(c => c.primary);
+  const blendedColor = blendColors(primaryColors);
+  
+  // Color strip
+  const colorStrip = document.getElementById('colorStrip');
+  colorStrip.innerHTML = primaryColors.map(color => 
+    `<div class="color-segment" style="background: ${color};"></div>`
+  ).join('');
+  
+  // Color blocks
+  const colorBlocks = document.getElementById('colorBlocks');
+  const allColors = [...colors, { primary: blendedColor, name: 'Blended harmony' }];
+  colorBlocks.innerHTML = allColors.map((color, index) => {
+    const isBlend = index === allColors.length - 1;
+    return `
+      <div class="color-block ${isBlend ? 'blend' : ''}" style="background: ${color.primary};">
+        <div class="color-name">${color.name}</div>
+        <div class="color-hex">${color.primary}</div>
+      </div>
+    `;
+  }).join('');
+  
+  // Emotion tags
+  const emotionTags = document.getElementById('emotionTags');
+  emotionTags.innerHTML = selectedEmotions.map(emotion => 
+    `<span class="emotion-tag">${emotion}</span>`
+  ).join('');
+  
+  // Statement
+  const statementText = document.getElementById('statementText');
+  statementText.textContent = getStatement();
+  
+  // Switch screens
+  landingScreen.classList.remove('active');
+  resultsScreen.classList.add('active');
+}
+
+// Reset experience
+function resetExperience() {
+  selectedEmotions = [];
+  emotionButtons.forEach(button => {
+    button.classList.remove('selected', 'disabled');
+  });
+  updateUI();
+  
+  resultsScreen.classList.remove('active');
+  landingScreen.classList.add('active');
+}
+</script>
+
+</body>
+</html>
